@@ -29,6 +29,7 @@
             --warning: #f59e0b;
             --danger: #ef4444;
             --sidebar-bg: #ffffff;
+            --dev-gradient: linear-gradient(135deg, #f59e0b, #ef4444);
         }
 
         body.dark {
@@ -55,7 +56,6 @@
             top: 20px;
             right: 20px;
             z-index: 2000;
-            animation: slideIn 0.3s ease;
         }
         .toast {
             background: var(--card-bg);
@@ -104,6 +104,17 @@
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
+        }
+
+        .dev-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            margin-left: 8px;
+            color: white;
         }
 
         .modal {
@@ -229,6 +240,13 @@
             margin-top: 12px;
             font-size: 13px;
         }
+        .commission-stats {
+            font-weight: bold;
+            color: var(--warning);
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-color);
+        }
         .purchase-item {
             background: var(--bg-primary);
             border-radius: 16px;
@@ -251,6 +269,13 @@
             background: var(--bg-primary);
             border-radius: 12px;
             font-size: 13px;
+        }
+        .dev-highlight {
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: bold;
         }
 
         @media (max-width: 768px) {
@@ -315,9 +340,10 @@
                     <button class="btn-primary" id="profileBtn" style="margin-top: 12px; width:100%">📊 Мой профиль</button>
                     <button class="btn-primary" id="logoutBtn" style="margin-top: 8px; width:100%; background: #ef4444;">🚪 Выйти</button>
                 </div>
-                <div class="commission-info">
-                    <i class="fas fa-percent"></i> Комиссия: <strong>10%</strong><br>
-                    <small>Средства поступают на счет Dev</small>
+                <div class="commission-info" id="commissionInfo">
+                    <i class="fas fa-percent"></i> Комиссия платформы: <strong>10%</strong><br>
+                    <small>Средства поступают на счет <strong class="dev-highlight">Dev (Разработчик)</strong></small>
+                    <div id="devCommissionStats" class="commission-stats"></div>
                 </div>
             </div>
             <div class="widget">
@@ -395,7 +421,20 @@
     const exchangeRates = { usd: 3.2, kzt: 0.0065 };
     const COMMISSION_PERCENT = 0.10;
 
-    // Расширенный список игр (50+ ПК + мобильные)
+    // Аккаунт Dev с статусом разработчика
+    const devAccount = {
+        id: 'dev_1',
+        username: 'Dev',
+        password: 'dev123',
+        role: 'developer',
+        roleDisplay: '👨‍💻 Разработчик',
+        balance: { byn: 0, usd: 0, kzt: 0 },
+        purchases: [],
+        totalCommission: 0,
+        isDeveloper: true
+    };
+
+    // Расширенный список игр (ПК + мобильные)
     const gameNames = [
         // ПК игры
         "CS2", "Dota 2", "Valorant", "Apex Legends", "Fortnite", "Minecraft", "GTA 5", "PUBG", "Rust", "Rainbow Six Siege",
@@ -417,13 +456,11 @@
 
     function generateProducts() {
         for (let game of gameNames) {
-            // 30 предложений на игру (больше товаров)
             for (let i = 1; i <= 30; i++) {
                 const catIdx = i % categories.length;
                 const category = categories[catIdx];
                 let titleBase, descBase, priceBYN;
                 
-                // Генерация цен: от дешевых до очень дорогих
                 let priceModifier;
                 if (i <= 10) priceModifier = 1 + Math.random() * 2;
                 else if (i <= 20) priceModifier = 3 + Math.random() * 5;
@@ -432,33 +469,32 @@
                 switch(category) {
                     case "games": 
                         titleBase = `${game} | Лицензия`; 
-                        descBase = `Цифровой ключ активации, регион RU/CIS`; 
+                        descBase = `Цифровой ключ активации`; 
                         priceBYN = Math.floor(25 * priceModifier + Math.random() * 30);
                         break;
                     case "accounts": 
                         titleBase = `Аккаунт ${game}`; 
-                        descBase = `Полный доступ, почта+пароль, высокий ранг/скины`; 
+                        descBase = `Полный доступ, почта+пароль`; 
                         priceBYN = Math.floor(70 * priceModifier + Math.random() * 80);
                         break;
                     case "skins": 
                         titleBase = `Скин ${game}`; 
-                        descBase = `Редкий/легендарный скин, трейд, топ-качество`; 
+                        descBase = `Редкий/легендарный скин`; 
                         priceBYN = Math.floor(18 * priceModifier + Math.random() * 40);
                         break;
                     case "services": 
                         titleBase = `Буст ${game}`; 
-                        descBase = `Прокачка ранга, прохождение сложных заданий`; 
+                        descBase = `Прокачка ранга`; 
                         priceBYN = Math.floor(40 * priceModifier + Math.random() * 60);
                         break;
                     case "donate": 
                         titleBase = `Донат ${game}`; 
-                        descBase = `Внутриигровая валюта, монеты, V-Bucks`; 
+                        descBase = `Внутриигровая валюта`; 
                         priceBYN = Math.floor(22 * priceModifier + Math.random() * 35);
                         break;
                 }
                 
-                // Делаем цены разнообразными: есть и дешевые, и дорогие
-                if (i > 25) priceBYN = priceBYN * 3; // очень дорогие товары
+                if (i > 25) priceBYN = priceBYN * 3;
                 
                 const usdPrice = (priceBYN / exchangeRates.usd).toFixed(2);
                 const kztPrice = Math.round(priceBYN / exchangeRates.kzt);
@@ -479,32 +515,32 @@
     }
 
     function generateSecretData(game, idx, category) {
-        if (category === "accounts") return `🔐 Логин: ${game.toLowerCase().replace(/\s/g, '')}${idx}@patrik.by | Пароль: Pass${idx}Shop! | Почта: recover${idx}@patrik.by`;
+        if (category === "accounts") return `🔐 Логин: ${game.toLowerCase().replace(/\s/g, '')}${idx}@patrik.by | Пароль: Pass${idx}Shop!`;
         if (category === "skins") return `✨ Промокод: SKIN-${game.slice(0,4).toUpperCase()}-${idx}${Math.floor(Math.random()*9000+1000)}`;
-        if (category === "services") return `🎯 Услуга активирована. ID заказа: SRV-${idx}${Date.now()}`;
+        if (category === "services") return `🎯 Услуга активирована. ID: SRV-${idx}${Date.now()}`;
         if (category === "donate") return `💎 Ваучер: ${game.slice(0,6).toUpperCase()}-${idx}DON-${Math.floor(Math.random()*9999)}`;
         return `🎮 Ключ: ${game.slice(0,6).toUpperCase()}-${idx}KEY-${Math.floor(Math.random()*9999)}`;
     }
 
-    // Dev аккаунт
-    const devAccount = {
-        id: 'dev_1',
-        username: 'Dev',
-        password: 'dev123',
-        role: 'admin',
-        balance: { byn: 0, usd: 0, kzt: 0 },
-        purchases: [],
-        totalCommission: 0
-    };
-
     function initDatabase() {
-        if (!users.find(u => u.username === 'Dev')) users.push(devAccount);
+        // Проверяем и добавляем Dev с правильным статусом
+        const existingDev = users.find(u => u.username === 'Dev');
+        if (!existingDev) {
+            users.push(devAccount);
+        } else if (existingDev.role !== 'developer') {
+            existingDev.role = 'developer';
+            existingDev.roleDisplay = '👨‍💻 Разработчик';
+            existingDev.isDeveloper = true;
+            if (!existingDev.totalCommission) existingDev.totalCommission = 0;
+        }
+        
         if (!users.find(u => u.username === 'Admin')) {
             users.push({
                 id: 'admin_1',
                 username: 'Admin',
                 password: 'admin123',
                 role: 'admin',
+                roleDisplay: '👑 Администратор',
                 balance: { byn: 15000, usd: 4687.5, kzt: 2307692 },
                 purchases: []
             });
@@ -515,6 +551,7 @@
                 username: 'DemoUser',
                 password: 'demo123',
                 role: 'user',
+                roleDisplay: '👤 Покупатель',
                 balance: { byn: 5000, usd: 1562.5, kzt: 769230 },
                 purchases: []
             });
@@ -527,6 +564,8 @@
             const freshUser = users.find(u => u.username === parsedUser.username);
             if (freshUser) currentUser = freshUser;
         }
+        
+        updateDevCommissionDisplay();
     }
 
     function saveUsers() { localStorage.setItem('patrik_users', JSON.stringify(users)); }
@@ -535,6 +574,7 @@
         else localStorage.removeItem('patrik_current_user');
     }
     function findUser(username) { return users.find(u => u.username === username); }
+    
     function updateUserInDB(updatedUser) {
         const index = users.findIndex(u => u.id === updatedUser.id);
         if (index !== -1) users[index] = updatedUser;
@@ -542,6 +582,17 @@
         if (currentUser && currentUser.id === updatedUser.id) {
             currentUser = updatedUser;
             saveCurrentUser();
+        }
+        updateDevCommissionDisplay();
+    }
+    
+    function updateDevCommissionDisplay() {
+        const dev = users.find(u => u.username === 'Dev');
+        if (dev && dev.totalCommission) {
+            const statsDiv = document.getElementById('devCommissionStats');
+            if (statsDiv) {
+                statsDiv.innerHTML = `<i class="fas fa-chart-line"></i> Dev получил комиссии: ${dev.totalCommission.toFixed(2)} BYN`;
+            }
         }
     }
 
@@ -621,26 +672,32 @@
         const commission = costBYN * COMMISSION_PERCENT;
         
         if (currentUser.balance.byn >= costBYN) {
+            // Списание с покупателя
             currentUser.balance.byn -= costBYN;
             currentUser.balance.usd = parseFloat((currentUser.balance.byn / exchangeRates.usd).toFixed(2));
             currentUser.balance.kzt = Math.round(currentUser.balance.byn / exchangeRates.kzt);
             
-            const dev = users.find(u => u.username === 'Dev');
-            if (dev) {
-                dev.balance.byn += commission;
-                dev.balance.usd = parseFloat((dev.balance.byn / exchangeRates.usd).toFixed(2));
-                dev.balance.kzt = Math.round(dev.balance.byn / exchangeRates.kzt);
-                dev.totalCommission = (dev.totalCommission || 0) + commission;
-                updateUserInDB(dev);
+            // Начисление комиссии на счет Dev
+            let dev = users.find(u => u.username === 'Dev');
+            if (!dev) {
+                dev = { ...devAccount };
+                users.push(dev);
             }
+            dev.balance.byn += commission;
+            dev.balance.usd = parseFloat((dev.balance.byn / exchangeRates.usd).toFixed(2));
+            dev.balance.kzt = Math.round(dev.balance.byn / exchangeRates.kzt);
+            dev.totalCommission = (dev.totalCommission || 0) + commission;
+            updateUserInDB(dev);
             
+            // Добавление покупки
             const purchase = {
                 id: Date.now(),
                 title: product.title,
                 data: product.secret,
                 price: product.price.byn,
                 date: new Date().toLocaleDateString('ru-RU'),
-                game: product.game
+                game: product.game,
+                commission: commission
             };
             if (!currentUser.purchases) currentUser.purchases = [];
             currentUser.purchases.unshift(purchase);
@@ -648,7 +705,7 @@
             updateUserInDB(currentUser);
             updateBalanceUI();
             
-            showNotification(`✅ Покупка успешна!\n💰 Сумма: ${costBYN} BYN\n💸 Комиссия: ${commission.toFixed(2)} BYN`, "success");
+            showNotification(`✅ Покупка успешна!\n💰 Сумма: ${costBYN} BYN\n💸 Комиссия (10%): ${commission.toFixed(2)} BYN зачислена Dev`, "success");
         } else {
             showNotification(`❌ Недостаточно средств. Нужно: ${costBYN} BYN\nВаш баланс: ${currentUser.balance.byn} BYN`, "error");
         }
@@ -659,15 +716,20 @@
             document.getElementById("byn_bal").innerText = Math.floor(currentUser.balance.byn);
             document.getElementById("usd_bal").innerText = currentUser.balance.usd.toFixed(2);
             document.getElementById("kzt_bal").innerText = currentUser.balance.kzt;
-            document.getElementById("usernameDisplay").innerText = currentUser.username;
-            document.getElementById("userRoleDisplay").innerHTML = currentUser.role === 'admin' ? '👑 Администратор' : '👤 Покупатель';
+            document.getElementById("usernameDisplay").innerHTML = currentUser.username + (currentUser.role === 'developer' ? '<span class="dev-badge">👨‍💻 DEV</span>' : '');
+            let roleText = '';
+            if (currentUser.role === 'developer') roleText = '👨‍💻 Разработчик платформы';
+            else if (currentUser.role === 'admin') roleText = '👑 Администратор';
+            else roleText = '👤 Покупатель';
+            document.getElementById("userRoleDisplay").innerHTML = roleText;
         } else {
             document.getElementById("byn_bal").innerText = "0";
             document.getElementById("usd_bal").innerText = "0";
             document.getElementById("kzt_bal").innerText = "0";
-            document.getElementById("usernameDisplay").innerText = "Гость";
+            document.getElementById("usernameDisplay").innerHTML = "Гость";
             document.getElementById("userRoleDisplay").innerHTML = "Не авторизован";
         }
+        updateDevCommissionDisplay();
     }
 
     function showDepositModal() {
@@ -709,13 +771,18 @@
             return;
         }
         const totalSpent = currentUser.purchases ? currentUser.purchases.reduce((sum, p) => sum + p.price, 0) : 0;
+        let roleBadge = '';
+        if (currentUser.role === 'developer') roleBadge = '<span class="dev-badge" style="margin-left: 8px;">👨‍💻 Разработчик</span>';
+        else if (currentUser.role === 'admin') roleBadge = '<span class="dev-badge" style="background: #6366f1;">👑 Админ</span>';
+        
         document.getElementById("profileInfo").innerHTML = `
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; padding: 12px; background: var(--bg-primary); border-radius: 20px;">
-                <div><i class="fas fa-user"></i> ${currentUser.username}</div>
-                <div><i class="fas fa-tag"></i> ${currentUser.role === 'admin' ? 'Администратор' : 'Покупатель'}</div>
+                <div><i class="fas fa-user"></i> ${currentUser.username} ${roleBadge}</div>
+                <div><i class="fas fa-tag"></i> ${currentUser.role === 'developer' ? 'Разработчик' : (currentUser.role === 'admin' ? 'Администратор' : 'Покупатель')}</div>
                 <div><i class="fas fa-wallet"></i> ${currentUser.balance.byn} BYN</div>
                 <div><i class="fas fa-chart-line"></i> Потрачено: ${totalSpent} BYN</div>
                 <div><i class="fas fa-box"></i> Покупок: ${currentUser.purchases ? currentUser.purchases.length : 0}</div>
+                ${currentUser.role === 'developer' ? `<div><i class="fas fa-percent"></i> Собрано комиссии: ${(currentUser.totalCommission || 0).toFixed(2)} BYN</div>` : ''}
             </div>
         `;
         
@@ -727,7 +794,7 @@
                 <div class="purchase-item">
                     <div><i class="fas fa-box-open"></i> <strong>${escapeHtml(p.title)}</strong></div>
                     <div class="data-block">📦 Данные: ${escapeHtml(p.data)}</div>
-                    <small>${p.date} | ${p.price} BYN</small>
+                    <small>${p.date} | ${p.price} BYN ${p.commission ? `(комиссия: ${p.commission.toFixed(2)} BYN)` : ''}</small>
                 </div>
             `).join("");
         }
@@ -786,6 +853,7 @@
                 username: username,
                 password: password,
                 role: 'user',
+                roleDisplay: '👤 Покупатель',
                 balance: { byn: 0, usd: 0, kzt: 0 },
                 purchases: []
             };
